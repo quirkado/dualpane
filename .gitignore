@@ -1,0 +1,18 @@
+# Lokala byggen, arkiv och signeringsfiler
+/build/
+/*.app/
+/*.dmg
+/*.pkg
+*.p12
+*.pfx
+*.key
+*.pem
+.env
+.env.*
+
+# Lokala skärmdumpar och genererade testkörningar
+/Referens/
+/Testfiler/*
+!/Testfiler/Visning/
+.DS_Store
+__pycache__/

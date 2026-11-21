@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128">
+  <title>DualPane – två filpaneler</title>
+  <defs>
+    <linearGradient id="base" x1="0" x2=".82" y1="0" y2="1">
+      <stop stop-color="#345278"/><stop offset=".52" stop-color="#142c50"/><stop offset="1" stop-color="#10192f"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".5" y2="1">
+      <stop stop-color="#a5bad5"/><stop offset=".35" stop-color="#58769a"/><stop offset="1" stop-color="#283956"/>
+    </linearGradient>
+    <linearGradient id="aqua" x2=".8" y2="1">
+      <stop stop-color="#b8fff0"/><stop offset=".43" stop-color="#59e1d8"/><stop offset="1" stop-color="#16a4c5"/>
+    </linearGradient>
+    <linearGradient id="amber" x2=".8" y2="1">
+      <stop stop-color="#fff2c7"/><stop offset=".52" stop-color="#ffd394"/><stop offset="1" stop-color="#f19566"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="12" width="108" height="108" rx="25" fill="#071327" opacity=".16"/>
+  <rect x="10" y="10" width="108" height="108" rx="25" fill="url(#base)" stroke="url(#edge)" stroke-width="1.2"/>
+  <!-- Mirrored folder tabs; the open gutter stays visible at Dock size. -->
+  <path d="M23 46q0-8 8-8h12q3 0 5 3l3 4h4q5 0 5 6v37q0 6-6 6H30q-7 0-7-7z"
+        transform="translate(0 2)" fill="#06192f" opacity=".6"/>
+  <path d="M105 46q0-8-8-8H85q-3 0-5 3l-3 4h-4q-5 0-5 6v37q0 6 6 6h24q7 0 7-7z"
+        transform="translate(0 2)" fill="#06192f" opacity=".6"/>
+  <path d="M23 45q0-8 8-8h12q3 0 5 3l3 4h4q5 0 5 6v35H23z" fill="#319cb1"/>
+  <path d="M105 45q0-8-8-8H85q-3 0-5 3l-3 4h-4q-5 0-5 6v35h37z" fill="#c98a63"/>
+  <rect x="26" y="47" width="31" height="29" rx="4" fill="#ddfff6"/>
+  <rect x="71" y="47" width="31" height="29" rx="4" fill="#fff4d6"/>
+  <rect x="23" y="51" width="37" height="42" rx="6" fill="url(#aqua)"/>
+  <rect x="68" y="51" width="37" height="42" rx="6" fill="url(#amber)"/>
+  <g fill="none" stroke-linecap="round" stroke-width="3.8">
+    <path d="M32 64h18m-18 8h11" stroke="#20667d" opacity=".79"/>
+    <path d="M77 64h18m-18 8h11" stroke="#906341" opacity=".78"/>
+  </g>
+</svg>

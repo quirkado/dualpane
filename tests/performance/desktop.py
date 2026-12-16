@@ -19,7 +19,7 @@ def focus():
 
 def input_keys(*commands):
     focus()
-    osa('tell application "System Events"', f'if bundle identifier of (first application process whose frontmost is true) is not "{bundle}" then error "DualPane saknar fokus"', *commands, "end tell")
+    osa('tell application "System Events"', f'if bundle identifier of (first application process whose frontmost is true) is not "{bundle}" then error "DualPane is not focused"', *commands, "end tell")
 
 def observe(label, predicate):
     start = now()
@@ -51,57 +51,57 @@ def close():
     observe("quit", lambda: osa(f'return application id "{bundle}" is running').strip() == "false")
 
 if osa(f'return application id "{bundle}" is running').strip() != "false":
-    sys.exit("Stäng DualPane först.")
+    sys.exit("Quit DualPane first.")
 def preferences():
     return plistlib.loads(sp.check_output(["defaults", "export", bundle, "-"]))
 saved = preferences()
-with tempfile.TemporaryDirectory(prefix="GUI15-", dir=root / "Testfiler") as temp:
-    a, b = Path(temp)/"Källa", Path(temp)/"Mål"
+with tempfile.TemporaryDirectory(prefix="GUI15-", dir=root / "TestFiles") as temp:
+    a, b = Path(temp)/"Source", Path(temp)/"Destination"
     a.mkdir(); b.mkdir()
-    (a/"Dra mapp"/"Barn").mkdir(parents=True)
-    (a/"Dra mapp"/"Barn"/"Data.txt").write_text("mappinnehåll")
-    (a/"Läs mig.txt").write_text("Verifierad förhandsvisning")
-    (b/"Flyttfil.txt").write_text("flytta mig")
-    run("open", "-a", str(root/"DualPane.app"), "--args", "-dubbelkommando.panel0.path", str(a),
+    (a/"Drag folder"/"Child").mkdir(parents=True)
+    (a/"Drag folder"/"Child"/"Data.txt").write_text("folder contents")
+    (a/"Read me.txt").write_text("Verified preview")
+    (b/"MoveMe.txt").write_text("move me")
+    run("open", "-a", str(root/"DualPane.app"), "--args", "-DualPaneLanguage", "en", "-dubbelkommando.panel0.path", str(a),
         "-dubbelkommando.panel1.path", str(b), "-panel0.view", "2", "-panel1.view", "2")
     try:
-        observe("initial listing", lambda: contains("Läs mig.txt") and contains("Flyttfil.txt"))
-        click("Läs mig.txt")
-        step("Space: visat innehåll", lambda: input_keys("key code 49"), lambda: contains("Verifierad förhandsvisning"))
-        step("Space: stängt", lambda: input_keys("key code 49"), lambda: not contains("AXWindow Quick Look"))
-        click("Rutnät", "second")
+        observe("initial listing", lambda: contains("Read me.txt") and contains("MoveMe.txt"))
+        click("Read me.txt")
+        step("Space: preview content", lambda: input_keys("key code 49"), lambda: contains("Verified preview"))
+        step("Space: closed", lambda: input_keys("key code 49"), lambda: not contains("AXWindow Quick Look"))
+        click("Grid", "second")
         def drag(name, side, move=False):
             focus()
             run(probe,"drag",name,side,*(["cmd"] if move else []))
-            verb = "Flytta" if move else "Kopiera"
-            observe("rätt bekräftelse", lambda: contains(f"{verb} 1 objekt?") and contains(str(a)) and contains(str(b)))
+            verb = "Move" if move else "Copy"
+            observe("correct confirmation", lambda: contains(f"{verb} 1 item?") and contains(str(a)) and contains(str(b)))
             confirm(verb)
-        step("Dra mapp, lista → rutnät", lambda: drag("Dra mapp","right"), lambda: (b/"Dra mapp"/"Barn"/"Data.txt").is_file())
-        assert (b/"Dra mapp"/"Barn"/"Data.txt").read_text() == "mappinnehåll"
-        step("⌘-dra fil, rutnät → lista", lambda: drag("Flyttfil.txt","left",True), lambda: (a/"Flyttfil.txt").exists() and not (b/"Flyttfil.txt").exists())
-        observe("UI efter drag", lambda: contains("Flyttfil.txt") and not contains("AXSheet"))
-        click("Flyttfil.txt")
+        step("Drag folder, list to grid", lambda: drag("Drag folder","right"), lambda: (b/"Drag folder"/"Child"/"Data.txt").is_file())
+        assert (b/"Drag folder"/"Child"/"Data.txt").read_text() == "folder contents"
+        step("Command-drag file from grid to list", lambda: drag("MoveMe.txt","left",True), lambda: (a/"MoveMe.txt").exists() and not (b/"MoveMe.txt").exists())
+        observe("UI after drag", lambda: contains("MoveMe.txt") and not contains("AXSheet"))
+        click("MoveMe.txt")
         def name_dialog(key, name, confirm):
             input_keys(f"key code {key}")
-            observe("namninmatning", lambda: contains("AXWindow alert"))
+            observe("name prompt", lambda: contains("AXWindow alert"))
             input_keys('keystroke "a" using command down', f'keystroke "{name}"')
             focus()
             run(probe, "press", confirm, "button")
-        step("F2: namnbyte", lambda:name_dialog(120,"Nytt.txt","Byt namn"),lambda:(a/"Nytt.txt").exists() and not (a/"Flyttfil.txt").exists())
-        step("F7: ny mapp", lambda:name_dialog(98,"Ny testmapp","Skapa"),lambda:(a/"Ny testmapp").is_dir())
-        observe("ny mapp i listan", lambda: contains("AXStaticText Ny testmapp"))
-        click("Ny testmapp"); click("Nytt.txt","cmd")
-        assert contains("2 markerade")
-        step("⌘⌫: två objekt", lambda:input_keys("key code 51 using command down"),lambda:not (a/"Nytt.txt").exists() and not (a/"Ny testmapp").exists())
-        step("Dubbelklick: öppna mapp", lambda:click("Dra mapp","double"),lambda:contains("AXStaticText Barn"))
-        step("⌘↑: förälder", lambda:input_keys("key code 126 using command down"),lambda:contains("Läs mig.txt"))
-        step("Mappväljare: öppna", lambda:confirm("Välj mapp…"), lambda:contains("AXSheet") and contains("AXButton Välj"))
-        step("Mappväljare: avbryt", lambda:input_keys("key code 53"),lambda:not contains("AXSheet"))
+        step("F2: rename", lambda:name_dialog(120,"New.txt","Rename"),lambda:(a/"New.txt").exists() and not (a/"MoveMe.txt").exists())
+        step("F7: new folder", lambda:name_dialog(98,"New test folder","Create"),lambda:(a/"New test folder").is_dir())
+        observe("new folder visible", lambda: contains("AXStaticText New test folder"))
+        click("New test folder"); click("New.txt","cmd")
+        assert contains("2 selected")
+        step("⌘⌫: two items", lambda:input_keys("key code 51 using command down"),lambda:not (a/"New.txt").exists() and not (a/"New test folder").exists())
+        step("Double-click to open folder", lambda:click("Drag folder","double"),lambda:contains("AXStaticText Child"))
+        step("⌘↑: parent", lambda:input_keys("key code 126 using command down"),lambda:contains("Read me.txt"))
+        step("Open folder picker", lambda:confirm("Choose Folder…"), lambda:contains("AXSheet") and contains("AXButton Choose"))
+        step("Cancel folder picker", lambda:input_keys("key code 53"),lambda:not contains("AXSheet"))
         assert not contains("AXWindow alert")
     finally:
-        if contains("AXWindow alert") and contains("AXButton Avbryt"):
-            confirm("Avbryt")
-            observe("avbruten dialog",lambda:not contains("AXWindow alert"))
+        if contains("AXWindow alert") and contains("AXButton Cancel"):
+            confirm("Cancel")
+            observe("dialog cancelled",lambda:not contains("AXWindow alert"))
         close()
         current = preferences()
         for i, folder in enumerate((a,b)):

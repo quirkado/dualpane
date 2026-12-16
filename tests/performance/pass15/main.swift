@@ -4,13 +4,14 @@ import QuickLookUI
 import Darwin
 
 setbuf(stdout, nil)
+UserDefaults.standard.setVolatileDomain([Language.key: "en"], forName: UserDefaults.argumentDomain)
 let fm = FileManager.default, ops = FileOperations()
-let test = URL(fileURLWithPath: fm.currentDirectoryPath).appendingPathComponent("Testfiler", isDirectory: true)
-let many = test.appendingPathComponent("Prestanda20k", isDirectory: true)
+let test = URL(fileURLWithPath: fm.currentDirectoryPath).appendingPathComponent("TestFiles", isDirectory: true)
+let many = test.appendingPathComponent("Benchmark20k", isDirectory: true)
 let fixture = test.appendingPathComponent("Pass15-\(UUID().uuidString)", isDirectory: true)
 try fm.createDirectory(at: fixture, withIntermediateDirectories: false)
 defer { try? fm.removeItem(at: fixture) } // Only this run's private, uniquely named fixture.
-try Data("Quick Look – övning".utf8).write(to: fixture.appendingPathComponent("Prov.txt"))
+try Data("Quick Look · example".utf8).write(to: fixture.appendingPathComponent("Sample.txt"))
 let samples = CommandLine.arguments.contains("--single") ? 1 : 5
 var results: [String: [Double]] = [:]
 func timed<T>(_ label: String, _ body: () throws -> T) rethrows -> T {
@@ -65,7 +66,7 @@ memory("list20k")
 func select(_ row: Int, in view: NSTableView) { view.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false) }
 for iteration in 0..<samples {
     try autoreleasepool {
-        for (query, count) in [("fil 019", 100), ("", 20_000)] {
+        for (query, count) in [("file 019", 100), ("", 20_000)] {
             timed(query.isEmpty ? "search.clear" : "search.100") {
                 search.stringValue = query; send(search); settle { table.numberOfRows == count }; render()
             }
@@ -109,7 +110,7 @@ for iteration in 0..<samples {
         table.deselectAll(nil)
         precondition(!left.canPerform(.preview) && !left.canPerform(.trash))
         timed("search.latest") {
-            for query in ["saknas", "övning", "fil 019"] { search.stringValue = query; send(search) }
+            for query in ["missing", "example", "file 019"] { search.stringValue = query; send(search) }
             settle { table.numberOfRows == 100 }
             search.stringValue = ""; send(search)
             settle { table.numberOfRows == 20_000 }; render()
@@ -130,7 +131,7 @@ for iteration in 0..<samples {
             precondition(preview.isVisible)
             preview.orderOut(nil)
         }
-        let star = right.descendants(NSButton.self).first { $0.toolTip == "Lägg till aktuell mapp som favorit" }!
+        let star = right.descendants(NSButton.self).first { $0.toolTip == "Add Current Folder to Favorites" }!
         timed("favorites.add.open.remove") {
             send(star)
             let chip = left.descendants(NSButton.self).first { $0.toolTip == fixture.path }!
@@ -139,14 +140,14 @@ for iteration in 0..<samples {
             precondition(Persistence.favorites.isEmpty)
         }
         timed("history.back") {
-            send(left.descendants(NSButton.self).first { $0.toolTip == "Bakåt" }!)
+            send(left.descendants(NSButton.self).first { $0.toolTip == "Back" }!)
             settle { table.numberOfRows == 20_000 }; render()
         }
         timed("history.forward") {
-            send(left.descendants(NSButton.self).first { $0.toolTip == "Framåt" }!)
+            send(left.descendants(NSButton.self).first { $0.toolTip == "Forward" }!)
             settle { left.url == fixture || left.url.path == fixture.path }
         }
-        send(left.descendants(NSButton.self).first { $0.toolTip == "Bakåt" }!)
+        send(left.descendants(NSButton.self).first { $0.toolTip == "Back" }!)
         settle { table.numberOfRows == 20_000 }
         let root = fixture.appendingPathComponent("IO\(iteration)")
         let src = try timed("folder.create") { try ops.createFolder(in: fixture, named: root.lastPathComponent) }

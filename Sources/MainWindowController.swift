@@ -53,7 +53,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         window.center()
     }
 
-    required init?(coder: NSCoder) { fatalError("init(coder:) är inte implementerad") }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func setActivePanel(_ index: Int, focus: Bool) {
         if index != activeIndex { active.isActive = false; activeIndex = index }
@@ -73,7 +73,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     func startTransfer(from panel: PanelView, move: Bool) {
-        guard panel.canPerform(.open) else { panel.showError("Inget valt i panelen."); return }
+        guard panel.canPerform(.open) else { panel.showError(localized("Nothing selected in this pane.")); return }
         startTransfer(panel.selectedEntries.map(\.url), to: panels[1 - panel.index].url, move: move)
     }
 
@@ -81,11 +81,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         guard !busy, window?.isVisible == true else { NSSound.beep(); return }
         let parents = Set(sources.map { $0.deletingLastPathComponent() })
         let paths = parents.map(\.path).sorted()
-        let source = paths.prefix(4).joined(separator: "\n") + (paths.count > 4 ? "\n… och \(paths.count - 4) fler mappar" : "")
-        let verb = move ? "Flytta" : "Kopiera"
-        let confirm = fileAlert("\(verb) \(sources.count) objekt?", "Från: \(source)\nTill: \(dest.path)", [verb, "Avbryt"])
+        let source = paths.prefix(4).joined(separator: "\n") + (paths.count > 4 ? "\n" + localized("… and %ld more folders", paths.count - 4) : "")
+        let verb = move ? localized("Move") : localized("Copy")
+        let confirm = fileAlert("\(verb) \(sources.count) \(localized(sources.count == 1 ? "item" : "items"))?", localized("From %@\nTo %@", source, dest.path), [verb, localized("Cancel")])
         guard confirm.runModal() == .alertFirstButtonReturn else { return }
-        runOperation(move ? "Flyttar…" : "Kopierar…", in: Array(parents) + [dest]) {
+        runOperation(move ? localized("Moving…") : localized("Copying…"), in: Array(parents) + [dest]) {
             let ops = FileOperations()
             let resolve: (URL) -> CollisionChoice = { dest in DispatchQueue.main.sync { self.askCollision(dest) } }
             let result = move ? ops.move(sources: sources, to: dest, resolve: resolve)
@@ -95,9 +95,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     private func askCollision(_ dest: URL) -> CollisionChoice {
-        let alert = fileAlert("Namn krockar",
-            "”\(dest.lastPathComponent)” finns redan i \(dest.deletingLastPathComponent().path).\nBefintliga filer skrivs aldrig över.",
-            ["Nytt namn", "Hoppa över", "Avbryt"])
+        let alert = fileAlert(localized("Name Conflict"),
+            localized("“%@” already exists in %@.\nExisting files will be kept.", dest.lastPathComponent, dest.deletingLastPathComponent().path),
+            [localized("New Name"), localized("Skip"), localized("Cancel")])
         switch alert.runModal() {
         case .alertFirstButtonReturn: return .rename
         case .alertSecondButtonReturn: return .skip
@@ -108,27 +108,27 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     func startNewFolder(in panel: PanelView) {
         guard !busy else { NSSound.beep(); return }
         let path = panel.url
-        guard let name = askName("Ny mapp", "Namn på ny mapp i \(path.path):", "Ny mapp", "Skapa") else { return }
-        runEdit("Skapar mapp…", in: path) { try FileOperations().createFolder(in: path, named: name) }
+        guard let name = askName(localized("New Folder"), localized("Name for the new folder in %@", path.path), localized("New Folder"), localized("Create")) else { return }
+        runEdit(localized("Creating folder…"), in: path) { try FileOperations().createFolder(in: path, named: name) }
     }
 
     func rename(in panel: PanelView) {
         guard panel.canPerform(.rename), let item = panel.selectedEntries.first else { NSSound.beep(); return }
-        guard let name = askName("Byt namn", "Nytt namn för ”\(item.name)”: \(item.url.deletingLastPathComponent().path)",
-                                 item.name, "Byt namn") else { return }
-        runEdit("Byter namn…", in: item.parent) { try FileOperations().rename(item.url, to: name) }
+        guard let name = askName(localized("Rename"), localized("New name for “%@” in %@", item.name, item.url.deletingLastPathComponent().path),
+                                 item.name, localized("Rename")) else { return }
+        runEdit(localized("Renaming…"), in: item.parent) { try FileOperations().rename(item.url, to: name) }
     }
 
     func trash(in panel: PanelView) {
         let sources = panel.selectedEntries.map(\.url)
         guard !sources.isEmpty else { NSSound.beep(); return }
-        runOperation("Flyttar till papperskorgen…", in: sources.map { $0.deletingLastPathComponent() }) {
+        runOperation(localized("Moving to Trash…"), in: sources.map { $0.deletingLastPathComponent() }) {
             (nil, FileOperations().trash(sources))
         }
     }
 
     private func askName(_ title: String, _ message: String, _ initial: String, _ button: String) -> String? {
-        let alert = fileAlert(title, message, [button, "Avbryt"])
+        let alert = fileAlert(title, message, [button, localized("Cancel")])
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
         field.stringValue = initial
         alert.accessoryView = field
@@ -162,8 +162,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
                 }
                 if !result.errors.isEmpty {
                     var errors = Array(result.errors.prefix(10))
-                    if result.errors.count > 10 { errors.append("… och \(result.errors.count - 10) fler fel.") }
-                    fileAlert("Åtgärden kunde inte slutföras", errors.joined(separator: "\n"), ["OK"]).show(on: self.window)
+                    if result.errors.count > 10 { errors.append(localized("… and %ld more errors.", result.errors.count - 10)) }
+                    fileAlert(localized("Could not complete the operation"), errors.joined(separator: "\n"), ["OK"]).show(on: self.window)
                 }
             }
         }

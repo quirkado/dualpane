@@ -1,6 +1,4 @@
 #!/bin/bash
-# Bygger DualPane.app (utan Xcode-projekt, utan externa beroenden)
-# samt testbinären som delar FileOperations.swift med appen.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -9,6 +7,9 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" build
 
 swiftc -O -whole-module-optimization -Xlinker -x -Xlinker -dead_strip Sources/*.swift \
   -o build/DualPane -framework AppKit -framework QuickLookUI
+mkdir -p "$APP/Contents/Resources/sv.lproj"
+plutil -lint Resources/sv.lproj/Localizable.strings
+cp Resources/sv.lproj/Localizable.strings "$APP/Contents/Resources/sv.lproj/"
 cp Assets/DualPane.icns "$APP/Contents/Resources/"
 
 cat > "$APP/Contents/Info.plist" <<'EOF'
@@ -16,6 +17,7 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleName</key><string>DualPane</string>
     <key>CFBundleDisplayName</key><string>DualPane</string>
     <key>CFBundleIconFile</key><string>DualPane.icns</string>
@@ -23,8 +25,8 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
     <key>CFBundleExecutable</key><string>DualPane</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>1.6</string>
-    <key>CFBundleVersion</key><string>8</string>
-    <key>NSHumanReadableCopyright</key><string>© Quirkado 2026 – Jimmy Granlund</string>
+    <key>CFBundleVersion</key><string>9</string>
+    <key>NSHumanReadableCopyright</key><string>© Quirkado 2026 · Jimmy Granlund</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>NSPrincipalClass</key><string>NSApplication</string>
     <key>NSHighResolutionCapable</key><true/>
@@ -32,10 +34,8 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 </plist>
 EOF
 
-# Testbinär (delar exakt samma fillogik som appen)
-swiftc Sources/FileOperations.swift Sources/FileModel.swift tests/main.swift -o build/run-tests
+swiftc Sources/Language.swift Sources/FileOperations.swift Sources/FileModel.swift tests/main.swift -o build/run-tests
 mv -f build/DualPane "$APP/Contents/MacOS/DualPane"
-# Det äldre miljövariabelnamnet fungerar fortfarande för befintliga lokala byggen.
 identity="${DUALPANE_SIGN_IDENTITY:-${COMMANDER_SIGN_IDENTITY:-}}"
 if [[ -z "$identity" && -f build/signing-identity ]]; then
   IFS= read -r identity < build/signing-identity

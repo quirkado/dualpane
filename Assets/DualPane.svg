@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128">
-  <title>DualPane – två filpaneler</title>
+  <title>DualPane · two file panes</title>
   <defs>
     <linearGradient id="base" x1="0" x2=".82" y1="0" y2="1">
       <stop stop-color="#345278"/><stop offset=".52" stop-color="#142c50"/><stop offset="1" stop-color="#10192f"/>

@@ -20,7 +20,7 @@ struct FileOperations {
     private func child(of parent: URL, named name: String) throws -> URL {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               name != ".", name != "..", !name.contains("/"), !name.utf8.contains(0)
-        else { throw NameError("Ange ett giltigt fil- eller mappnamn utan snedstreck.") }
+        else { throw NameError(localized("Enter a valid file or folder name without a slash.")) }
         return parent.appendingPathComponent(name)
     }
 
@@ -40,7 +40,7 @@ struct FileOperations {
                 return renamex_np(from, to, UInt32(RENAME_EXCL)) == 0 ? 0 : errno
             }
         }
-        if error == EEXIST { throw NameError("Det finns redan en fil eller mapp som heter ”\(name)”.") }
+        if error == EEXIST { throw NameError(localized("A file or folder named “%@” already exists.", name)) }
         if error != 0 { throw NSError(domain: NSPOSIXErrorDomain, code: Int(error)) }
         return target
     }
@@ -51,7 +51,7 @@ struct FileOperations {
                 try fileManager.trashItem(at: source, resultingItemURL: nil)
                 return nil
             } catch {
-                return "\(source.lastPathComponent) – \(error.localizedDescription)"
+                return "\(source.lastPathComponent) · \(error.localizedDescription)"
             }
         }
     }
@@ -78,7 +78,7 @@ struct FileOperations {
     private func validationError(sources: [URL], destination: URL) -> String? {
         var isDir: ObjCBool = false
         guard fileManager.fileExists(atPath: destination.path, isDirectory: &isDir), isDir.boolValue else {
-            return "Målmappen hittades inte: \(destination.path)"
+            return localized("Could not find the destination folder (%@).", destination.path)
         }
         let dest = destination.resolvingSymlinksInPath().standardizedFileURL
         let caseSensitive = (try? dest.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]))?.volumeSupportsCaseSensitiveNames != false
@@ -92,7 +92,7 @@ struct FileOperations {
             guard fileManager.fileExists(atPath: source.path, isDirectory: &srcIsDir), srcIsDir.boolValue else { continue }
             let sourcePath = normalized(source.resolvingSymlinksInPath().standardizedFileURL)
             if sourcePath == destPath || destPath.hasPrefix(sourcePath == "/" ? "/" : sourcePath + "/") {
-                return "Kan inte kopiera/flytta mappen ”\(source.lastPathComponent)” in i sig själv (\(destination.path))."
+                return localized("Cannot copy or move “%@” into itself (%@).", source.lastPathComponent, destination.path)
             }
         }
         return nil
@@ -124,7 +124,7 @@ struct FileOperations {
                 result.completed += 1
                 if original != target { result.renamed += 1 }
             } catch {
-                result.errors.append("Misslyckades: \(base) – \(error.localizedDescription)")
+                result.errors.append(localized("Could not process %@ (%@)", base, error.localizedDescription))
             }
         }
         return result

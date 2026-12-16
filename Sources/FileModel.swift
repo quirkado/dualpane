@@ -29,7 +29,7 @@ struct FileEntry {
 
 enum FileColumn: String, CaseIterable {
     case name, size, date
-    var title: String { self == .name ? "Namn" : self == .size ? "Storlek" : "Ändrad" }
+    var title: String { self == .name ? localized("Name") : self == .size ? localized("Size") : localized("Modified") }
 }
 
 /// A sorted snapshot of a directory or the matches from a recursive search.

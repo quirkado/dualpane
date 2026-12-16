@@ -1,78 +1,51 @@
 # DualPane
 
-Native macOS-filhanterare i Total Commander-stil: två oberoende, mus- och tangentbordsstyrda
-filpaneler. Byggt med AppKit (Swift) och `swiftc` – inga externa beroenden, inget
-Xcode-projekt.
 
-## Kör
+DualPane is a Mac file manager with two folders open side by side. I like being able to see where a file is going before I move it. Each pane has its own search field, so you can find a file on the left and look for the destination on the right without losing either result.
+
+![DualPane 1.6 showing the Project and Material folders side by side](docs/dualpane.png)
+
+## Run it on your Mac
+
+You'll need Swift and the macOS SDK. Run `xcode-select --install` if you need Apple's command line tools. From the project folder, run
 
 ```sh
-./build.sh          # bygger DualPane.app + build/run-tests
+./build.sh
 open DualPane.app
 ```
 
-Appen är fäst i Dock på denna Mac. Ikonens original finns i `Assets/DualPane.svg`
-och den färdiga flerstorleksikonen i `Assets/DualPane.icns`. Bygget bäddar in
-ikonen före signering.
+The script compiles the app and its tests directly with `swiftc`. You don't need an Xcode project or a package manager. The optional [film renderer](Intro/) is separate from the app build.
 
-## Funktion
+## Language
 
-- Klicka på **stjärnan** för att spara den aktuella mappen som favorit. Klicka på
-  en favorit för att öppna den i den panelen; högerklicka på favoriten för att ta
-  bort genvägen. Favoriter delas mellan panelerna och sparas mellan starter.
-- Över varje panel finns ikoner för **Ny mapp**, **Lista**, **Rutnät** och
-  **Detaljerad lista**. Vyn sparas separat för varje panel. Detaljvyn kan sorteras
-  genom att klicka på en rubrik.
-- Klicka på en mapp i panelens brödsmulor för att gå direkt dit. Nedåtpilen
-  vid sökvägen visar hela listan även när panelen är smal.
-- **Sök** matchar fil- och mappnamn i aktuell mapp och dess undermappar, utan
-  att indexera disken. Dolda objekt hoppas över som i fillistan, och symboliska
-  länkar följs inte. Sökfältet och träffarna är separata i de två panelerna.
-- **DualPane → About DualPane** visar appikonen, versionen och copyright.
-- Dubbelklicka för att öppna. **Högerklick**, **⋯** eller appmenyn **Panel**
-  har bland annat kopiering, flytt och förhandsvisning. ⌘- och Skift-klick flermarkerar.
-- Dra filer och mappar till den andra panelen för att kopiera. Håll **⌘** under
-  draget för att flytta. Släppet riktas till mappen som visas i målpanelen;
-  bekräftelse och kollisionskontroll gäller även vid drag och släpp.
-- **Tab** växlar panel; **pilar** navigerar; **Retur** öppnar. I listvyer växlar
-  även ←/→ panel; i rutnätet flyttar de markeringen.
-- **⌘↑** går till föräldermappen. **Skift–mellanslag** växlar markering och
-  **Skift+↑/↓** utökar den.
-- **Mellanslag** eller **F3** öppnar/stänger Quick Look; **F5** kopierar,
-  **F6** flyttar och **F7** skapar en ny mapp.
-- **F2** eller **Byt namn…** i snabbmenyn byter namn på markerad fil eller mapp.
-  **⌘⌫** eller **Flytta till papperskorgen** i snabbmenyn tar bort markerade
-  objekt från panelen utan permanent radering.
-- Kopia/flytt visar källa, mål och antal objekt först. Namnkrock: **nytt namn**
-  (standard), **hoppa över** eller **avbryt**. Skriver aldrig över.
-- En mapp kan inte kopieras/flyttas in i sig själv (hela operationen stoppas).
-- Slutförda och avbrutna filåtgärder ger ingen resultatruta. Appen visar en
-  efterföljande ruta bara vid fel.
-- Panelernas senast valda mappar sparas i `UserDefaults` och återställs vid nästa start.
+DualPane follows the primary macOS language. It uses Swedish for Swedish systems and English otherwise. In **DualPane > Language**, choose English, Swedish or Use System Language. The choice takes effect immediately and is saved on this Mac. Changing languages reopens both folders and clears temporary searches and selections. System dialogs and file size formatting may still follow macOS.
 
-## Bygg och test
+## Try it with a few files
 
-- `Sources/` – appkällan. `FileOperations.swift` är ren fillogik (ingen AppKit) och
-  delas av app och testhärning.
-- `tests/main.swift` – 42 kontroller. Kör `./build/run-tests "$PWD/Testfiler/Automatiska"`;
-  varje körning skapar en egen undermapp utan att skriva över tidigare prov.
-- `tests/mouse-probe.swift` – hjälpverktyg för manuella musprov under `Testfiler/`.
-  Använd `DUALPANE_SIGNED_TEST=1` för att testa den signerade appen i stället
-  för att starta nya kopior med separata macOS-behörigheter.
-- [Prestandapass 1.5 mot 1.4: minne, svarstider och funktionsprov](tests/performance/pass15/RESULTAT.md).
-- [Tidigare prestandamätningar](tests/performance/README.md).
-- `build.sh` – kompilerar med `swiftc` och sammanställer `.app`-bunden manuellt.
-  När en godkänd lokal signeringsidentitet är konfigurerad i `build/signing-identity`
-  eller `DUALPANE_SIGN_IDENTITY` bevaras appens kodidentitet mellan byggen. Det
-  ändrar inga macOS-behörigheter och den första åtkomsten kan fortfarande kräva tillstånd.
+Make a copy of [the sample folders](TestFiles/Samples) before trying moves or renames. Open **Project** in one pane and **Material** in the other. Select `Brief.txt` in Project and press F5. Both folders contain that name. You can give the copy a new name, skip it or cancel. The existing file stays in place.
 
-Repo:t innehåller källkod, ikonresurser och testunderlaget i `Testfiler/Visning`.
-Appbundeln, lokala signeringsinställningar, skärmdumpar och genererade testkörningar
-versionshanteras inte. Historiska prestandaprov kan kräva lokala jämförelsebyggen.
+| Action | Shortcut |
+| --- | --- |
+| Switch panes | Tab |
+| Open an item or go up a folder | Return or ⌘↑ |
+| Preview with Quick Look | Space or F3 |
+| Rename | F2 |
+| Copy or move to the other pane | F5 or F6 |
+| Create a folder | F7 |
+| Move to Trash | ⌘⌫ |
 
-## Status
+You can also drag between panes. Hold ⌘ to move instead of copying. Click the star to save a favourite in both panes. Search looks through subfolders, skips hidden items and leaves symbolic links alone.
 
-Favoriter, tre vyer, Quick Look, filöverföring, namnbyte, papperskorg och ny
-mapp har provats i körande app. Bundle-ID och inställningsnycklar är oförändrade
-sedan namnbytet.
-Arkivhantering, filsynk och massomdöpning ingår inte.
+## How it works
+
+- [PanelView](Sources/PanelView.swift) handles navigation, selection and search in one pane. [MainWindowController](Sources/MainWindowController.swift) coordinates operations between them.
+- [FileModel](Sources/FileModel.swift) lists folders and finds matches. [FileOperations](Sources/FileOperations.swift) handles name conflicts and checks whether a destination is inside the folder being copied or moved.
+- [Persistence](Sources/Persistence.swift) saves favourites, view modes and the last two folder paths in macOS user defaults.
+
+## Contributing
+
+Small fixes are welcome. If a keyboard shortcut behaves differently in grid and list view, tell me which view you used and what you expected. Run `./build/run-tests "$PWD/TestFiles/Automated"` after building. See [Contributing](CONTRIBUTING.md) for a manual check and [Security](SECURITY.md) for private reports.
+
+## Credits and license
+
+DualPane by Jimmy Granlund ([Quirkado](https://github.com/quirkado)). The [MIT License](LICENSE) covers the app, tests, documentation and supporting code. See [Assets](ASSETS.md) for the icon, screenshot and soundtrack.

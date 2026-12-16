@@ -6,7 +6,7 @@ let env = ProcessInfo.processInfo.environment
 let signed = (env["DUALPANE_SIGNED_TEST"] ?? env["COMMANDER_SIGNED_TEST"]) == "1"
 let bundle = signed ? "se.jimmy.dubbelkommando" : "se.jimmy.dubbelkommando.musprov"
 guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first else {
-    fatalError("Starta rätt DualPane-app först")
+    fatalError("Start the correct DualPane app first")
 }
 
 func value(_ element: AXUIElement, _ key: String) -> CFTypeRef? {
@@ -46,10 +46,10 @@ func matches(_ el: AXUIElement, _ label: String) -> [AXUIElement] {
     return (direct ? [el] : []) + (value(el, kAXChildrenAttribute) as? [AXUIElement] ?? []).flatMap { matches($0, label) }
 }
 if args.first == "drag", args.count >= 3 {
-    let side = args[2] == "left" ? "vänster" : "höger"
+    let side = args[2] == "left" ? "left" : "right"
     guard app.isActive, let file = matches(root, args[1]).first, let start = center(file),
-          let field = matches(root, "Sök i \(side) panel").first, let top = center(field) else {
-        fatalError("Källa eller mål för dragprovet hittades inte")
+          let field = matches(root, "Search in the \(side) pane").first, let top = center(field) else {
+        fatalError("Drag source or destination missing")
     }
     let end = CGPoint(x: top.x, y: top.y + 230)
     let command = args.contains("cmd")
@@ -88,18 +88,18 @@ if args.first == "drag", args.count >= 3 {
     let control = args.contains("button") ? candidates.first { value($0, kAXRoleAttribute) as? String == "AXButton" } : candidates.first
     guard app.isActive, let control,
           AXUIElementPerformAction(control, kAXPressAction as CFString) == .success else {
-        fatalError("Kontrollen kunde inte aktiveras: \(label)")
+        fatalError("Could not activate control: \(label)")
     }
 } else if args.first == "click" || args.first == "label" {
-    guard app.isActive else { fatalError("Testappen måste vara i förgrunden") }
+    guard app.isActive else { fatalError("Bring the test app to the foreground") }
     let location: CGPoint
     if args.first == "label", args.count >= 2 {
         let candidates = matches(root, args[1])
         let index = args.contains("second") ? 1 : 0
-        guard candidates.indices.contains(index), let p = center(candidates[index]) else { fatalError("Kontrollen hittades inte: \(args[1])") }
+        guard candidates.indices.contains(index), let p = center(candidates[index]) else { fatalError("Control missing: \(args[1])") }
         location = p
     } else {
-        guard args.count >= 3, let x = Double(args[1]), let y = Double(args[2]) else { fatalError("Ange x och y") }
+        guard args.count >= 3, let x = Double(args[1]), let y = Double(args[2]) else { fatalError("Enter x and y") }
         location = CGPoint(x: x, y: y)
     }
     let right = args.contains("right")

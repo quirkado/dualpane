@@ -1,8 +1,8 @@
 import Foundation
 
-guard CommandLine.arguments.count == 2 else { fatalError("Ange en befintlig mapp under Testfiler") }
+guard CommandLine.arguments.count == 2 else { fatalError("Specify an existing folder under TestFiles") }
 let folder = URL(fileURLWithPath: CommandLine.arguments[1])
-let queries = ["", "fil", "övning", "fil 019", "saknas", "", "rap", "rapport"]
+let queries = ["", "file", "example", "file 019", "missing", "", "rep", "report"]
 var loads: [Double] = [], filters: [Double] = [], counts: [Int] = []
 
 func milliseconds(_ start: UInt64) -> Double {
@@ -40,6 +40,6 @@ func report(_ label: String, _ values: [Double]) {
     let values = values.sorted()
     print("\(label): median \(String(format: "%.1f", values[values.count / 2])) ms, max \(String(format: "%.1f", values.last!)) ms")
 }
-print("Rader per sökning: \(counts)")
-report("Läsning + grundsortering", loads)
-report("\(queries.count) sökningar", filters)
+print("Rows per query: \(counts)")
+report("Read and sort", loads)
+report("\(queries.count) queries", filters)

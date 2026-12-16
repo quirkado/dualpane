@@ -1,4 +1,5 @@
 import AppKit
+import QuickLookUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var controller: MainWindowController?
@@ -34,20 +35,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let app = menu(AppInfo.name)
         let aboutItem = app.addItem(withTitle: AppInfo.aboutTitle, action: #selector(showAbout), keyEquivalent: "")
         aboutItem.target = self
+        let language = NSMenu(title: localized("Language"))
+        let entry = app.addItem(withTitle: language.title, action: nil, keyEquivalent: "")
+        entry.submenu = language
+        for (option, title) in [(Language.system, localized("Use System Language")),
+                                (.en, localized("English")), (.sv, localized("Swedish"))] {
+            let item = language.addItem(withTitle: title, action: #selector(changeLanguage(_:)), keyEquivalent: "")
+            item.representedObject = option.rawValue
+            item.target = self
+            item.state = Language.choice == option ? .on : .off
+        }
         app.addItem(.separator())
-        app.addItem(withTitle: "Avsluta \(AppInfo.name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        let files = menu("Panel")
+        app.addItem(withTitle: localized("Quit %@", AppInfo.name), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let files = menu(localized("Pane"))
         if let controller {
             PanelCommand.allCases.forEach { files.addItem($0.item(controller, #selector(MainWindowController.invoke(_:)))) }
         }
         files.addItem(.separator())
-        files.addItem(withTitle: "Stäng fönstret", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
-        let edit = menu("Redigera")
-        for (title, action, key) in [("Klipp ut", "cut:", "x"), ("Kopiera", "copy:", "c"),
-                                     ("Klistra in", "paste:", "v"), ("Markera alla", "selectAll:", "a")] {
+        files.addItem(withTitle: localized("Close Window"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let edit = menu(localized("Edit"))
+        for (title, action, key) in [(localized("Cut"), "cut:", "x"), (localized("Copy"), "copy:", "c"),
+                                     (localized("Paste"), "paste:", "v"), (localized("Select All"), "selectAll:", "a")] {
             edit.addItem(withTitle: title, action: NSSelectorFromString(action), keyEquivalent: key)
         }
         NSApp.mainMenu = menuBar
+    }
+
+    @objc private func changeLanguage(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let option = Language(rawValue: raw),
+              option != Language.choice, let old = controller, let window = old.window else { return }
+        guard !old.busy, window.attachedSheet == nil else { NSSound.beep(); return }
+        Language.choice = option
+        if QLPreviewPanel.sharedPreviewPanelExists() { QLPreviewPanel.shared()?.orderOut(nil) }
+        about.close()
+        about = AboutWindowController()
+        let replacement = MainWindowController()
+        replacement.window?.setFrame(window.frame, display: false)
+        controller = replacement
+        installMenu()
+        replacement.showWindow(nil)
+        replacement.window?.makeKeyAndOrderFront(nil)
+        window.close()
     }
 
     @objc private func showAbout() {

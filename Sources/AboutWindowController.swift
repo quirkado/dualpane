@@ -2,7 +2,7 @@ import AppKit
 
 enum AppInfo {
     static let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "DualPane"
-    static let aboutTitle = "About \(name)"
+    static var aboutTitle: String { localized("About %@", name) }
     static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
     static let copyright = Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as? String ?? ""
     static let windowBackground = NSColor(name: nil) { appearance in
@@ -24,7 +24,7 @@ final class AboutWindowController: NSWindowController {
 
         let icon = NSImageView(image: NSApp.applicationIconImage)
         icon.imageScaling = .scaleProportionallyUpOrDown
-        icon.setAccessibilityLabel("Appikon för \(AppInfo.name)")
+        icon.setAccessibilityLabel(localized("%@ app icon", AppInfo.name))
         let title = NSTextField(labelWithString: AppInfo.name)
         title.font = .systemFont(ofSize: 26, weight: .bold)
         let version = NSTextField(labelWithString: AppInfo.version.map { "Version \($0)" } ?? "")
@@ -50,5 +50,5 @@ final class AboutWindowController: NSWindowController {
         window.center()
     }
 
-    required init?(coder: NSCoder) { fatalError("init(coder:) är inte implementerad") }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }

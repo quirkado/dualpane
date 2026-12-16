@@ -1,4 +1,4 @@
-# Lokala byggen, arkiv och signeringsfiler
+# Local builds, archives and signing files
 /build/
 /*.app/
 /*.dmg
@@ -10,9 +10,15 @@
 .env
 .env.*
 
-# Lokala skärmdumpar och genererade testkörningar
-/Referens/
-/Testfiler/*
-!/Testfiler/Visning/
+# Local screenshots and test runs
+/References/
+/Testfiler/
+/TestFiles/*
+!/TestFiles/Samples/
 .DS_Store
 __pycache__/
+
+# Rendered locally from Intro sources
+/Intro/*.mp4
+/Intro/*.wav
+/Intro/.dualpane-render.*/

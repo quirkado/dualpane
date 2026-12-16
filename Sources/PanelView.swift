@@ -4,8 +4,8 @@ enum PanelCommand: Int, CaseIterable {
     case open, preview, copy, move, rename, trash, newFolder, up, choose, switchPanel
 
     var title: String {
-        ["Öppna", "Förhandsvisa", "Kopiera till andra panelen…", "Flytta till andra panelen…",
-         "Byt namn…", "Flytta till papperskorgen", "Ny mapp…", "Gå till föräldermapp", "Välj mapp…", "Växla panel"][rawValue]
+        [localized("Open"), localized("Quick Look"), localized("Copy to Other Pane…"), localized("Move to Other Pane…"),
+         localized("Rename…"), localized("Move to Trash"), localized("New Folder…"), localized("Go to Parent Folder"), localized("Choose Folder…"), localized("Switch Pane")][rawValue]
     }
 
     func item(_ target: AnyObject, _ action: Selector) -> NSMenuItem {
@@ -18,7 +18,7 @@ enum PanelCommand: Int, CaseIterable {
 
 private enum ViewMode: Int, CaseIterable {
     case list, grid, details
-    var title: String { ["Lista", "Rutnät", "Detaljerad lista"][rawValue] }
+    var title: String { [localized("List"), localized("Grid"), localized("Details")][rawValue] }
     var symbol: String { ["list.bullet", "square.grid.2x2", "tablecells"][rawValue] }
 }
 
@@ -95,10 +95,10 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
     private let breadcrumbs = NSPathControl(), pathBar = NSStackView()
     private let status = NSTextField(labelWithString: ""), folder = NSTextField(labelWithString: "")
     private let tableHeader = NSTableHeaderView()
-    private lazy var star = button("star", "Lägg till aktuell mapp som favorit", #selector(toggleFavorite))
-    private lazy var back = button("chevron.left", "Bakåt", #selector(backward))
-    private lazy var forward = button("chevron.right", "Framåt", #selector(forwardStep))
-    private lazy var up = button("chevron.up", "Gå till föräldermapp", #selector(goUp))
+    private lazy var star = button("star", localized("Add Current Folder to Favorites"), #selector(toggleFavorite))
+    private lazy var back = button("chevron.left", localized("Back"), #selector(backward))
+    private lazy var forward = button("chevron.right", localized("Forward"), #selector(forwardStep))
+    private lazy var up = button("chevron.up", localized("Go to Parent Folder"), #selector(goUp))
     private var listing = DirectoryListing([])
     private var rows: [FileEntry] = []
     var previewSelection: [FileEntry]?
@@ -129,7 +129,7 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
         setUp()
     }
 
-    required init?(coder: NSCoder) { fatalError("init(coder:) är inte implementerad") }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
     override var wantsUpdateLayer: Bool { true }
     override func updateLayer() {
         let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
@@ -178,20 +178,20 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
 
-        let side = index == 0 ? "vänster" : "höger"
+        let side = index == 0 ? localized("left") : localized("right")
         modes.segmentCount = ViewMode.allCases.count
         for m in ViewMode.allCases {
             modes.setImage(NSImage(systemSymbolName: m.symbol, accessibilityDescription: m.title), forSegment: m.rawValue)
             modes.setToolTip(m.title, forSegment: m.rawValue)
             modes.setWidth(32, forSegment: m.rawValue)
         }
-        modes.setAccessibilityLabel("Visningsläge i \(side) panel")
+        modes.setAccessibilityLabel(localized("View in the %@ pane", side))
         modes.target = self
         modes.action = #selector(selectViewMode)
         modes.trackingMode = .selectOne
-        search.placeholderString = "Sök"
-        search.toolTip = "Sök efter fil- och mappnamn i den här mappen och alla undermappar"
-        search.setAccessibilityLabel("Sök i \(side) panel")
+        search.placeholderString = localized("Search")
+        search.toolTip = localized("Search file and folder names in this folder and its subfolders")
+        search.setAccessibilityLabel(localized("Search in the %@ pane", side))
         search.delegate = self
         search.sendsSearchStringImmediately = true
         search.target = self
@@ -212,9 +212,9 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
             label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         }
 
-        let choose = button("folder", "Välj mapp…", #selector(chooseFolder))
-        let more = button("ellipsis.circle", "Panelåtgärder", #selector(showActions(_:)))
-        let toolbar = NSStackView(views: [button("folder.badge.plus", "Ny mapp", #selector(newFolder)), modes, search])
+        let choose = button("folder", localized("Choose Folder…"), #selector(chooseFolder))
+        let more = button("ellipsis.circle", localized("Pane Actions"), #selector(showActions(_:)))
+        let toolbar = NSStackView(views: [button("folder.badge.plus", localized("New Folder"), #selector(newFolder)), modes, search])
         let shortcuts = NSStackView(views: [star, favoriteScroll, back, forward, up, choose])
         let footer = NSStackView(views: [status, NSView(), folder, more])
         breadcrumbs.pathStyle = .standard
@@ -222,10 +222,10 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
         breadcrumbs.backgroundColor = .clear
         breadcrumbs.target = self
         breadcrumbs.action = #selector(openBreadcrumb)
-        breadcrumbs.setAccessibilityLabel("Sökväg i \(side) panel")
+        breadcrumbs.setAccessibilityLabel(localized("Path in the %@ pane", side))
         breadcrumbs.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         breadcrumbs.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let pathMenu = button("chevron.down", "Visa hela sökvägen i \(side) panel", #selector(showPathMenu(_:)))
+        let pathMenu = button("chevron.down", localized("Show full path in the %@ pane", side), #selector(showPathMenu(_:)))
         pathMenu.isBordered = false
         pathMenu.setContentHuggingPriority(.required, for: .horizontal)
         pathBar.addArrangedSubview(breadcrumbs)
@@ -308,7 +308,7 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
 
     private func load(_ target: URL, historyStep: Int? = nil, select: URL? = nil) {
         loadingURL = target
-        status.stringValue = "Läser \(target.lastPathComponent)…"
+        status.stringValue = localized("Reading %@…", target.lastPathComponent)
         loadJob.submit({ _ in Result { try DirectoryListing.load(target) } }) { [weak self] result in
             guard let self else { return }
             loadingURL = nil
@@ -373,7 +373,7 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
     func refreshFavorites() {
         let paths = Persistence.favorites
         let current = paths.contains(url.standardizedFileURL.path)
-        let label = current ? "Ta bort aktuell mapp från favoriter" : "Lägg till aktuell mapp som favorit"
+        let label = current ? localized("Remove Current Folder from Favorites") : localized("Add Current Folder to Favorites")
         if star.toolTip != label {
             star.image = NSImage(systemSymbolName: current ? "star.fill" : "star", accessibilityDescription: label)
             star.contentTintColor = current ? .systemOrange : .labelColor
@@ -390,16 +390,16 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
             chip.bezelStyle = .rounded
             chip.tag = i
             chip.toolTip = path
-            chip.setAccessibilityLabel("Favorit: \(name)")
+            chip.setAccessibilityLabel(localized("Favorite %@", name))
             let menu = NSMenu()
-            let remove = menu.addItem(withTitle: "Ta bort favorit", action: #selector(removeFavorite(_:)), keyEquivalent: "")
+            let remove = menu.addItem(withTitle: localized("Remove Favorite"), action: #selector(removeFavorite(_:)), keyEquivalent: "")
             remove.target = self
             remove.representedObject = path
             chip.menu = menu
             favorites.addArrangedSubview(chip)
         }
         if paths.isEmpty {
-            let hint = NSTextField(labelWithString: "Inga favoriter ännu")
+            let hint = NSTextField(labelWithString: localized("No favorites yet"))
             hint.textColor = .secondaryLabelColor
             hint.font = .systemFont(ofSize: 12)
             favorites.addArrangedSubview(hint)
@@ -437,7 +437,7 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
         chooser.canChooseFiles = false
         chooser.canChooseDirectories = true
         chooser.directoryURL = url
-        chooser.prompt = "Välj"
+        chooser.prompt = localized("Choose")
         chooser.beginSheetModal(for: window) { [weak self] response in
             if response == .OK, let url = chooser.url { self?.navigate(url) }
         }
@@ -476,11 +476,11 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
             switch result {
             case .success(let found?):
                 searchListing = found.listing
-                if found.skipped { searchNotice = "Vissa mappar kunde inte läsas" }
+                if found.skipped { searchNotice = localized("Some folders could not be read") }
             case .success(nil): return
             case .failure:
                 searchListing = DirectoryListing([])
-                searchNotice = "Mappen kunde inte sökas"
+                searchNotice = localized("Could not search this folder")
             }
             renderRows()
         }
@@ -558,17 +558,17 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
         guard loadingURL == nil else { return }
         let selection = selectedRows
         if isSearchingRecursively && searchListing == nil {
-            status.stringValue = "Söker i undermappar…"
+            status.stringValue = localized("Searching subfolders…")
             return
         }
-        let count = isSearchingRecursively ? "\(rows.count) \(rows.count == 1 ? "träff" : "träffar")" : "\(rows.count) objekt"
+        let count = isSearchingRecursively ? "\(rows.count) \(rows.count == 1 ? localized("result") : localized("results"))" : "\(rows.count) \(localized(rows.count == 1 ? "item" : "items"))"
         var size: Int64 = 0
         var hasFiles = false
         for i in selection where rows.indices.contains(i) && !rows[i].isDirectory {
             size += rows[i].size
             hasFiles = true
         }
-        status.stringValue = "\(count)   ·   \(selection.count) markerade" +
+        status.stringValue = "\(count)   ·   \(selection.count) \(localized("selected"))" +
             (hasFiles ? "   ·   \(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))" : "") +
             (searchNotice.map { "   ·   " + $0 } ?? "")
     }
@@ -591,16 +591,16 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
         let file = rows[row]
         let cell = table.makeView(withIdentifier: id, owner: self) as? NSTableCellView ?? FileCell(id)
         switch FileColumn(rawValue: id.rawValue) {
-        case .size: cell.textField?.stringValue = file.isDirectory ? "—" : ByteCountFormatter.string(fromByteCount: file.size, countStyle: .file)
+        case .size: cell.textField?.stringValue = file.isDirectory ? "-" : ByteCountFormatter.string(fromByteCount: file.size, countStyle: .file)
         case .date:
             let calendar = Calendar.current
-            let day = calendar.isDateInToday(file.modified) ? "Idag" : calendar.isDateInYesterday(file.modified) ? "Igår" : nil
+            let day = calendar.isDateInToday(file.modified) ? localized("Today") : calendar.isDateInYesterday(file.modified) ? localized("Yesterday") : nil
             cell.textField?.stringValue = day.map { $0 + " " + Self.timeFormatter.string(from: file.modified) }
                 ?? Self.dateFormatter.string(from: file.modified)
         default:
             if isSearchingRecursively {
                 let label = NSMutableAttributedString(string: file.name)
-                label.append(NSAttributedString(string: "   —   " + file.location(relativeTo: url.path),
+                label.append(NSAttributedString(string: "   -   " + file.location(relativeTo: url.path),
                     attributes: [.foregroundColor: NSColor.secondaryLabelColor]))
                 cell.textField?.attributedStringValue = label
             } else { cell.textField?.stringValue = file.name }
@@ -772,5 +772,5 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
         }
     }
 
-    func showError(_ message: String) { fileAlert("Fel", message, ["OK"]).show(on: window) }
+    func showError(_ message: String) { fileAlert(localized("Error"), message, ["OK"]).show(on: window) }
 }

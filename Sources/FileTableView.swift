@@ -120,7 +120,7 @@ final class FileCell: NSTableCellView {
         }
     }
 
-    required init?(coder: NSCoder) { fatalError("init(coder:) är inte implementerad") }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func layout() {
         super.layout()

@@ -6,10 +6,10 @@ let realID = "se.jimmy.dubbelkommando"
 let env = ProcessInfo.processInfo.environment
 let signed = (env["DUALPANE_SIGNED_TEST"] ?? env["COMMANDER_SIGNED_TEST"]) == "1"
 guard args.count == 4, (args[1].hasPrefix(realID + ".perf") || (signed && args[1] == realID)),
-      args[2].contains("/Testfiler/"), args[3].contains("/Testfiler/") else {
-    fatalError("Ange testbundle, test-bundle-ID, stor mapp och motpanel – båda under Testfiler")
+      args[2].contains("/TestFiles/"), args[3].contains("/TestFiles/") else {
+    fatalError("Provide a test bundle, its identifier and two folders under TestFiles")
 }
-precondition(NSRunningApplication.runningApplications(withBundleIdentifier: args[1]).isEmpty, "Stäng DualPane normalt före startmätningen")
+precondition(NSRunningApplication.runningApplications(withBundleIdentifier: args[1]).isEmpty, "Quit DualPane before measuring launch time")
 func footprint(_ pid: pid_t) -> Double {
     var usage = rusage_info_v4()
     let rc = withUnsafeMutablePointer(to: &usage) {
@@ -25,7 +25,7 @@ func wait<T>(_ label: String, _ check: () -> T?) -> T {
         if let found = check() { return found }
         Thread.sleep(forTimeInterval: 0.012)
     }
-    fatalError("Tidsgräns: \(label)")
+    fatalError("Timeout: \(label)")
 }
 func ms(_ from: Double) -> String { String(format: "%.0f ms", 1000 * (ProcessInfo.processInfo.systemUptime - from)) }
 func value(_ element: AXUIElement, _ key: String) -> CFTypeRef? {
@@ -46,13 +46,13 @@ let prefs = UserDefaults(suiteName: args[1])!
 let panelKeys = (0...1).map { "dubbelkommando.panel\($0).path" }
 let saved = prefs.persistentDomain(forName: args[1]) ?? [:]
 launch.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-launch.arguments = ["-n", "-a", args[0], "--args", "-dubbelkommando.panel0.path", args[2], "-dubbelkommando.panel1.path", args[3],
+launch.arguments = ["-n", "-a", args[0], "--args", "-DualPaneLanguage", "en", "-dubbelkommando.panel0.path", args[2], "-dubbelkommando.panel1.path", args[3],
                     "-panel0.view", "2", "-panel1.view", "2"]
 try launch.run()
-let app = wait("testprocess") { NSRunningApplication.runningApplications(withBundleIdentifier: args[1]).first }
+let app = wait("test process") { NSRunningApplication.runningApplications(withBundleIdentifier: args[1]).first }
 defer {
     app.terminate()
-    _ = wait("avslutad testkörning") { kill(app.processIdentifier, 0) != 0 && errno == ESRCH ? true : nil }
+    _ = wait("test process exited") { kill(app.processIdentifier, 0) != 0 && errno == ESRCH ? true : nil }
     for (i,key) in panelKeys.enumerated() where prefs.string(forKey: key) == args[i+2] {
         prefs.set(saved[key], forKey: key)
     }
@@ -60,24 +60,24 @@ defer {
 }
 let root = AXUIElementCreateApplication(app.processIdentifier)
 AXUIElementSetMessagingTimeout(root, 0.45)
-let window = wait("fönster") { (value(root, kAXWindowsAttribute) as? [AXUIElement])?.first }
-print("Fönstret tillgängligt från open: \(ms(start))")
+let window = wait("window") { (value(root, kAXWindowsAttribute) as? [AXUIElement])?.first }
+print("Window ready after open: \(ms(start))")
 func status(_ text: String) -> AXUIElement? {
     find(window) { (value($0, kAXValueAttribute) as? String)?.hasPrefix(text) == true }
 }
-_ = wait("20 000 rader") { status("20000 objekt") }
-print("20 000 objekt klara från open: \(ms(start))")
+_ = wait("20,000 rows") { status("20000 items") }
+print("20,000 items ready after open: \(ms(start))")
 Thread.sleep(forTimeInterval: 0.25)
-print(String(format: "Fysiskt avtryck, färdig lista: %.2f MiB", footprint(app.processIdentifier)))
-let field = wait("vänster sökfält") {
-    find(window) { (value($0, kAXDescriptionAttribute) as? String) == "Sök i vänster panel" }
+print(String(format: "Physical footprint after loading: %.2f MiB", footprint(app.processIdentifier)))
+let field = wait("left search field") {
+    find(window) { (value($0, kAXDescriptionAttribute) as? String) == "Search in the left pane" }
 }
 let activate = Process()
 activate.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
 activate.arguments = ["-e", "tell application \"System Events\" to set frontmost of (first application process whose unix id is \(app.processIdentifier)) to true"]
 try activate.run()
 activate.waitUntilExit()
-let p = wait("fokuserat sökfält") { app.isActive ? value(field, kAXPositionAttribute) : nil }
+let p = wait("focused search field") { app.isActive ? value(field, kAXPositionAttribute) : nil }
 var point = CGPoint.zero
 AXValueGetValue(p as! AXValue, .cgPoint, &point)
 point.x += 44
@@ -87,14 +87,14 @@ for kind in [CGEventType.leftMouseDown, .leftMouseUp] {
 }
 Thread.sleep(forTimeInterval: 0.08)
 let queryStart = ProcessInfo.processInfo.systemUptime
-for char in "fil 019" {
+for char in "file 019" {
     var chars = Array(String(char).utf16)
     let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: true)
     event?.keyboardSetUnicodeString(stringLength: chars.count, unicodeString: &chars)
     event?.post(tap: .cghidEventTap)
 }
-_ = wait("100 sökträffar") { status("100 träffar") ?? status("100 av 20000 objekt") }
-print("Snabb inmatning till rätt 100 sökträffar: \(ms(queryStart))")
+_ = wait("100 results") { status("100 results") ?? status("100 of 20000 items") }
+print("Typing to 100 results: \(ms(queryStart))")
 if let destination = env["DUALPANE_CAPTURE"] ?? env["COMMANDER_CAPTURE"],
    let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]],
    let id = windows.first(where: { ($0[kCGWindowOwnerPID as String] as? Int32) == app.processIdentifier &&

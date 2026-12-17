@@ -1,6 +1,6 @@
 import Foundation
 
-struct FileEntry {
+struct FileEntry: Equatable {
     static let keys: Set<URLResourceKey> = [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
     let parent: URL
     let name: String

@@ -106,6 +106,7 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
     private var mode: ViewMode
     private let loadJob = LatestJob(), searchJob = LatestJob(), sortJob = LatestJob()
     private var loadingURL: URL?
+    private var watcher: DirectoryWatcher?
     private var query = ""
     private var searchListing: DirectoryListing?
     private var searchNotice: String?
@@ -303,17 +304,42 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
             loadJob.cancel()
             self.loadingURL = nil
             updateStatus()
+            refreshIfNeeded()
         }
     }
 
-    private func load(_ target: URL, historyStep: Int? = nil, select: URL? = nil) {
+    private func refreshIfNeeded() {
+        guard loadingURL == nil, watcher?.needsRead == true else { return }
+        load(url, automatic: true)
+    }
+
+    private func load(_ target: URL, historyStep: Int? = nil, select: URL? = nil, automatic: Bool = false) {
+        let current = target.path == url.path ? watcher : nil
+        let previous = automatic ? listing.entries : nil
+        current?.beginRead()
         loadingURL = target
-        status.stringValue = localized("Reading %@…", target.lastPathComponent)
-        loadJob.submit({ _ in Result { try DirectoryListing.load(target) } }) { [weak self] result in
+        if !automatic { status.stringValue = localized("Reading %@…", target.lastPathComponent) }
+        loadJob.submit({ _ in
+            let monitor = current ?? DirectoryWatcher(target)
+            let result = Result { try DirectoryListing.load(target) }
+            let unchanged = previous.map { (try? result.get().entries) == $0 } ?? false
+            return (monitor: monitor, listing: result, unchanged: unchanged)
+        }) { [weak self] result in
             guard let self else { return }
             loadingURL = nil
+            defer { refreshIfNeeded() }
             do {
-                listing = try result.get()
+                let snapshot = try result.listing.get()
+                watcher = result.monitor
+                watcher?.onChange = { [weak self] in self?.refreshIfNeeded() }
+                if automatic {
+                    guard !result.unchanged else { return }
+                    listing = snapshot
+                    if isSearchingRecursively { applySearch(force: true, automatic: true) }
+                    else { renderRows(automatic: true) }
+                    return
+                }
+                listing = snapshot
                 let changed = url.path != target.path
                 url = target
                 if changed {
@@ -330,7 +356,7 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
                 applySearch(force: true, preserve: !changed, select: select, selectFirst: changed)
             } catch {
                 updateStatus()
-                showError(error.localizedDescription)
+                if !automatic { showError(error.localizedDescription) }
             }
         }
     }
@@ -449,7 +475,7 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
     func controlTextDidChange(_ notification: Notification) { filterRows() }
     @objc private func filterRows() { applySearch() }
 
-    private func applySearch(force: Bool = false, preserve: Bool = true, select: URL? = nil, selectFirst: Bool = false) {
+    private func applySearch(force: Bool = false, preserve: Bool = true, select: URL? = nil, selectFirst: Bool = false, automatic: Bool = false) {
         let text = search.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard force || text != query else { return }
         let selection = preserve ? pendingSelection.union(selectedEntries.map(\.url)) : []
@@ -460,7 +486,7 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
         sortJob.cancel()
         searchListing = nil
         searchNotice = nil
-        if !preserve || select != nil || wasSearching || !text.isEmpty {
+        if !automatic && (!preserve || select != nil || wasSearching || !text.isEmpty) {
             rows = []
             redraw([])
         }
@@ -482,11 +508,11 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
                 searchListing = DirectoryListing([])
                 searchNotice = localized("Could not search this folder")
             }
-            renderRows()
+            renderRows(automatic: automatic)
         }
     }
 
-    private func renderRows(selectFirst: Bool = false) {
+    private func renderRows(selectFirst: Bool = false, automatic: Bool = false) {
         sortJob.cancel()
         guard let snapshot = isSearchingRecursively ? searchListing : listing else { return }
         let sort = table.sortDescriptors.first
@@ -505,7 +531,7 @@ final class PanelView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSea
             let restored = selected.isEmpty ? [] : IndexSet(rows.indices.filter { selected.contains(self.rows[$0].url) })
             redraw(restored)
             if selectFirst && !rows.isEmpty { selectRow(0) }
-            else if let first = restored.first { scrollTo(first) }
+            else if !automatic, let first = restored.first { scrollTo(first) }
         }
         if snapshot.entries.count >= 4_000, !snapshot.isOrdered(by: column, ascending: ascending) {
             sortJob.submit({ _ in work() }, then: display)

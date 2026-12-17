@@ -34,7 +34,7 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 </plist>
 EOF
 
-swiftc Sources/Language.swift Sources/FileOperations.swift Sources/FileModel.swift tests/main.swift -o build/run-tests
+swiftc Sources/Language.swift Sources/FileOperations.swift Sources/FileModel.swift Sources/DirectoryWatcher.swift tests/main.swift -o build/run-tests
 mv -f build/DualPane "$APP/Contents/MacOS/DualPane"
 identity="${DUALPANE_SIGN_IDENTITY:-${COMMANDER_SIGN_IDENTITY:-}}"
 if [[ -z "$identity" && -f build/signing-identity ]]; then

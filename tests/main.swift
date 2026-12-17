@@ -228,5 +228,27 @@ do {
     check(missing == nil, "Recursive search reports missing directories")
 }
 
+do {
+    let left = testRoot.appendingPathComponent("watch-left")
+    let right = testRoot.appendingPathComponent("watch-right")
+    for folder in [left, right] { try fm.createDirectory(at: folder, withIntermediateDirectories: false) }
+    let file = left.appendingPathComponent("move.txt")
+    try write(file, "test")
+    let source = DirectoryWatcher(left), destination = DirectoryWatcher(right)
+    var leftChanges = 0, rightChanges = 0
+    source?.onChange = { leftChanges += 1 }
+    destination?.onChange = { rightChanges += 1 }
+    try fm.moveItem(at: file, to: right.appendingPathComponent("moved.txt"))
+    for i in 0..<20 { try write(right.appendingPathComponent("copy-\(i)"), "test") }
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.6))
+    check(leftChanges == 1 && rightChanges == 1, "External move updates both folders and batches rapid additions")
+    source?.beginRead()
+    destination?.beginRead()
+    try fm.removeItem(at: right.appendingPathComponent("moved.txt"))
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.6))
+    check(source?.needsRead == false && destination?.needsRead == true && rightChanges == 2,
+          "Only the changed folder needs another read")
+}
+
 print(failures == 0 ? "\nALL TESTS PASSED" : "\n\(failures) TESTS FAILED")
 exit(failures == 0 ? 0 : 1)
